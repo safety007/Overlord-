@@ -1,0 +1,247 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Overlord</title>
+<style>
+:root{
+  --bg:#f5f4ed; --panel:#faf9f5; --ink:#1f1e1d; --mute:#6f6d66; --line:#e3e0d3;
+  --user:#ece9dc; --accent:#c96442; --accent-ink:#fff; --code:#efede2;
+  --serif:ui-serif,Georgia,"Noto Serif Thai","Sarabun",serif;
+  --sans:system-ui,-apple-system,"Segoe UI","Noto Sans Thai","Sarabun",sans-serif;
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#262624; --panel:#30302e; --ink:#eeece2; --mute:#a3a095; --line:#41403b;
+  --user:#3a3935; --code:#1f1e1d;
+}}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.65 var(--sans);display:flex;flex-direction:column;
+  padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+button{font:inherit;cursor:pointer}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.hidden{display:none!important}
+.mark{color:var(--accent);font-family:var(--serif)}
+/* login */
+#login{margin:auto;width:min(360px,90vw);text-align:center}
+#login h1{font:500 2.2rem/1.2 var(--serif);margin:.4rem 0 .2rem}
+#login p{color:var(--mute);margin:0 0 1.4rem}
+#login input{width:100%;padding:.8rem 1rem;border:1px solid var(--line);border-radius:14px;background:var(--panel);
+  color:var(--ink);font:inherit;margin-bottom:.7rem}
+#login button{width:100%;padding:.8rem;border:0;border-radius:14px;background:var(--accent);color:var(--accent-ink)}
+#err{color:#b3392a;min-height:1.5rem;margin-top:.6rem;font-size:.9rem}
+#login #mic{margin-bottom:.4rem}
+#count{font:500 3.2rem/1.2 var(--serif);margin:.6rem 0 1rem;font-variant-numeric:tabular-nums}
+#login .ghost{background:none;color:var(--mute);border:1px solid var(--line);margin-top:.6rem}
+/* app */
+header{display:flex;align-items:center;gap:.6rem;padding:.7rem 1rem;border-bottom:1px solid var(--line)}
+header b{font:500 1.15rem var(--serif)}
+#dot{width:8px;height:8px;border-radius:50%;background:#7a9a5b}
+#dot.off{background:#b3392a}
+header .sp{flex:1}
+header button{background:none;border:1px solid var(--line);color:var(--ink);border-radius:10px;padding:.3rem .8rem;font-size:.85rem}
+#chat{flex:1;overflow-y:auto;padding:1.2rem 1rem}
+.col{max-width:760px;margin:0 auto}
+#hello{text-align:center;margin-top:18vh}
+#hello .mark{font-size:2rem}
+#hello h2{font:400 1.8rem/1.3 var(--serif);margin:.3rem 0}
+#hello p{color:var(--mute);margin:0}
+.msg{margin:0 0 1.3rem;overflow-wrap:anywhere}
+.msg.user{background:var(--user);padding:.65rem 1rem;border-radius:18px;width:fit-content;max-width:88%;margin-left:auto;white-space:pre-wrap}
+.msg.ai{font-family:var(--serif);font-size:1.06rem;line-height:1.75}
+pre{background:var(--code);border-radius:12px;padding:.8rem 1rem;overflow-x:auto;font:.85rem/1.5 ui-monospace,Menlo,monospace}
+code{background:var(--code);border-radius:6px;padding:.1em .35em;font:.88em ui-monospace,Menlo,monospace}
+pre code{background:none;padding:0}
+.chip{display:inline-block;margin:0 0 1.1rem;padding:.2rem .75rem;border:1px solid var(--line);border-radius:99px;
+  color:var(--mute);font-size:.82rem}
+.chip i{color:var(--accent);font-style:normal}
+/* composer */
+form{padding:.6rem 1rem 1rem}
+.box{max-width:760px;margin:0 auto;display:flex;gap:.5rem;align-items:flex-end;background:var(--panel);
+  border:1px solid var(--line);border-radius:22px;padding:.5rem .5rem .5rem 1.1rem;box-shadow:0 1px 8px rgba(0,0,0,.06)}
+textarea{flex:1;border:0;outline:0;resize:none;background:none;color:var(--ink);font:inherit;max-height:30vh;padding:.45rem 0}
+#send{width:38px;height:38px;border:0;border-radius:12px;background:var(--accent);color:var(--accent-ink);font-size:1.1rem}
+#send:disabled{opacity:.4;cursor:default}
+/* approval */
+#modal{position:fixed;inset:0;background:rgba(0,0,0,.4);display:flex;align-items:center;justify-content:center;padding:1rem}
+#modal .card{background:var(--panel);border-radius:20px;padding:1.4rem;width:min(460px,100%);box-shadow:0 10px 40px rgba(0,0,0,.25)}
+#modal h3{font:500 1.25rem var(--serif);margin:0 0 .3rem}
+#modal pre{max-height:35vh;white-space:pre-wrap}
+#modal .row{display:flex;gap:.6rem;justify-content:flex-end}
+#modal button{padding:.6rem 1.2rem;border-radius:12px;border:1px solid var(--line);background:none;color:var(--ink)}
+#modal #yes{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+</style>
+</head>
+<body>
+<div id="login" class="hidden">
+  <div class="mark" style="font-size:2.4rem">✺</div>
+  <h1>Overlord</h1>
+  <p id="lsub"></p>
+  <button id="mic">กดแล้วพูด</button>
+  <div id="count" class="hidden"></div>
+  <input id="pw" class="hidden" type="password" placeholder="รหัสผ่านเจ้าของ" autocomplete="current-password">
+  <button id="go" class="hidden">เข้าสู่ระบบ</button>
+  <button id="cancel" class="ghost hidden">ยกเลิกคำขอ</button>
+  <div id="err" role="alert"></div>
+</div>
+<div id="app" class="hidden" style="display:flex;flex-direction:column;flex:1;min-height:0">
+  <header>
+    <span class="mark">✺</span><b>Overlord</b><span id="dot" title="สถานะการเชื่อมต่อ"></span>
+    <span class="sp"></span>
+    <button id="new">แชทใหม่</button><button id="lock">ล็อก</button>
+  </header>
+  <div id="chat"><div class="col" id="log">
+    <div id="hello"><div class="mark">✺</div><h2 id="greet"></h2><p>สั่งงานได้เลย</p></div>
+  </div></div>
+  <form id="form"><div class="box">
+    <textarea id="in" rows="1" placeholder="พิมพ์คำสั่งถึง Overlord"></textarea>
+    <button id="send" type="submit" aria-label="ส่ง">↑</button>
+  </div></form>
+</div>
+<div id="modal" class="hidden" role="dialog" aria-modal="true">
+  <div class="card">
+    <h3>ขออนุญาตดำเนินการ</h3>
+    <p id="mname" style="color:var(--mute);margin:.2rem 0 .8rem"></p>
+    <pre id="mbody"></pre>
+    <div class="row"><button id="no">ไม่อนุญาต</button><button id="yes">อนุญาต</button></div>
+  </div>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+const LABEL={get_time:"ดูเวลา",remember:"บันทึกความจำ",forget:"ลบความจำ",list_files:"ดูไฟล์",read_file:"อ่านไฟล์",
+  write_file:"เขียนไฟล์",ask_other_ai:"ปรึกษา AI อื่น",security_audit:"ตรวจความปลอดภัย",web_search:"ค้นเว็บ"};
+let ws, cur=null, buf="", busy=false, pendingId=null;
+const esc=s=>s.replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));
+function md(s){
+  return esc(s).split(/```(?:\w*\n)?/).map((p,i)=>i%2?`<pre><code>${p}</code></pre>`:
+    p.replace(/`([^`]+)`/g,"<code>$1</code>").replace(/\*\*([^*]+)\*\*/g,"<b>$1</b>").replace(/\n/g,"<br>")).join("");
+}
+function greet(){
+  const h=new Date().getHours();
+  $("greet").textContent=(h<5?"ดึกแล้วนะ":h<12?"สวัสดีตอนเช้า":h<17?"สวัสดีตอนบ่าย":"สวัสดีตอนเย็น")+" เจ้านาย";
+}
+function show(v){
+  $("login").classList.toggle("hidden",v!=="login");
+  $("app").classList.toggle("hidden",v!=="app");
+  if(v==="login")refresh(); else $("in").focus();
+}
+function add(cls){
+  $("hello")?.remove();
+  const d=document.createElement("div"); d.className="msg "+cls; $("log").appendChild(d); scroll(); return d;
+}
+const scroll=()=>{$("chat").scrollTop=$("chat").scrollHeight};
+function setBusy(b){busy=b;$("send").disabled=b}
+function connect(){
+  ws=new WebSocket((location.protocol==="https:"?"wss://":"ws://")+location.host+"/ws");
+  ws.onopen=()=>$("dot").classList.remove("off");
+  ws.onclose=e=>{$("dot").classList.add("off"); if(e.code===4401)show("login")};
+  ws.onmessage=e=>handle(JSON.parse(e.data));
+}
+function handle(m){
+  if(m.type==="delta"){
+    if(!cur){cur=add("ai");buf=""}
+    buf+=m.text; cur.innerHTML=md(buf); scroll();
+  }else if(m.type==="tool"){
+    cur=null; const c=document.createElement("div"); c.className="chip";
+    c.innerHTML=`<i>●</i> ${LABEL[m.name]||m.name}`; $("log").appendChild(c); scroll();
+  }else if(m.type==="approval"){
+    pendingId=m.id; $("mname").textContent=LABEL[m.name]||m.name;
+    $("mbody").textContent=JSON.stringify(m.input,null,2); $("modal").classList.remove("hidden"); $("yes").focus();
+  }else if(m.type==="error"){
+    add("ai").textContent="⚠ "+m.text;
+  }else if(m.type==="done"){
+    cur=null; buf=""; setBusy(false); $("in").focus();
+  }
+}
+function answer(ok){
+  $("modal").classList.add("hidden");
+  ws.send(JSON.stringify({type:"approval",id:pendingId,ok}));
+}
+$("yes").onclick=()=>answer(true); $("no").onclick=()=>answer(false);
+$("form").onsubmit=e=>{
+  e.preventDefault();
+  const t=$("in").value.trim(); if(!t||busy||ws.readyState!==1)return;
+  add("user").textContent=t; $("in").value=""; $("in").style.height="auto";
+  cur=null; setBusy(true); ws.send(JSON.stringify({type:"chat",text:t}));
+};
+$("in").addEventListener("keydown",e=>{
+  if(e.key==="Enter"&&!e.shiftKey&&!/Mobi|Android/i.test(navigator.userAgent)){e.preventDefault();$("form").requestSubmit()}
+});
+$("in").addEventListener("input",e=>{e.target.style.height="auto";e.target.style.height=e.target.scrollHeight+"px"});
+$("new").onclick=()=>{
+  ws.send(JSON.stringify({type:"reset"}));
+  $("log").innerHTML='<div id="hello"><div class="mark">✺</div><h2 id="greet"></h2><p>สั่งงานได้เลย</p></div>'; greet();
+};
+$("lock").onclick=async()=>{await fetch("/api/logout",{method:"POST"}); ws&&ws.close(); location.reload()};
+let timer;
+const fmt=r=>String(Math.floor(r/60)).padStart(2,"0")+":"+String(r%60).padStart(2,"0");
+function stage(s){
+  clearInterval(timer);
+  for(const id of ["mic","count","pw","go","cancel"])$(id).classList.add("hidden");
+  if(s.stage==="voice"){
+    $("lsub").textContent="ชั้นที่ 1: ยืนยันเสียงเจ้าของ กดปุ่มแล้วพูดต่อเนื่องประมาณ 4 วินาที";
+    $("mic").disabled=false; $("mic").textContent="กดแล้วพูด"; $("mic").classList.remove("hidden");
+  }else if(s.stage==="wait"){
+    $("lsub").textContent="ยืนยันเสียงสำเร็จ ชั้นที่ 2: รอปลดล็อกรหัสผ่าน";
+    const end=Date.now()+s.remaining*1000;
+    $("count").classList.remove("hidden"); $("cancel").classList.remove("hidden");
+    const tick=()=>{const r=Math.ceil((end-Date.now())/1000); if(r<=0){clearInterval(timer);refresh();return} $("count").textContent=fmt(r)};
+    tick(); timer=setInterval(tick,500);
+  }else{
+    $("lsub").textContent="ปลดล็อกแล้ว ใส่รหัสผ่านภายใน 5 นาที";
+    for(const id of ["pw","go","cancel"])$(id).classList.remove("hidden");
+    $("pw").focus();
+  }
+}
+async function refresh(){stage(await (await fetch("/api/status")).json())}
+async function record(sec){
+  const stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false}});
+  const ctx=new AudioContext(), src=ctx.createMediaStreamSource(stream), proc=ctx.createScriptProcessor(4096,1,1), chunks=[];
+  proc.onaudioprocess=e=>chunks.push(new Float32Array(e.inputBuffer.getChannelData(0)));
+  src.connect(proc); proc.connect(ctx.destination);
+  await new Promise(r=>setTimeout(r,sec*1000));
+  proc.disconnect(); src.disconnect(); stream.getTracks().forEach(t=>t.stop());
+  const rate=ctx.sampleRate; ctx.close();
+  const f=new Float32Array(chunks.reduce((n,c)=>n+c.length,0)); let o=0; for(const c of chunks){f.set(c,o);o+=c.length}
+  return toWav(f,rate);
+}
+function toWav(f,rate){   // ย่อเป็น 16kHz mono 16-bit แล้วห่อเป็นไฟล์ WAV
+  const r=rate/16000, n=Math.floor(f.length/r), pcm=new Int16Array(n);
+  for(let i=0;i<n;i++){
+    const a=Math.floor(i*r), b=Math.max(a+1,Math.floor((i+1)*r)); let s=0; for(let j=a;j<b;j++)s+=f[j];
+    pcm[i]=Math.max(-1,Math.min(1,s/(b-a)))*32767;
+  }
+  const h=new DataView(new ArrayBuffer(44)), w=(o,t)=>[...t].forEach((c,k)=>h.setUint8(o+k,c.charCodeAt(0)));
+  w(0,"RIFF");h.setUint32(4,36+n*2,true);w(8,"WAVEfmt ");h.setUint32(16,16,true);h.setUint16(20,1,true);
+  h.setUint16(22,1,true);h.setUint32(24,16000,true);h.setUint32(28,32000,true);h.setUint16(32,2,true);
+  h.setUint16(34,16,true);w(36,"data");h.setUint32(40,n*2,true);
+  return new Blob([h,pcm],{type:"audio/wav"});
+}
+$("mic").onclick=async()=>{
+  $("err").textContent=""; $("mic").disabled=true; $("mic").textContent="กำลังฟัง... พูดได้เลย";
+  try{
+    const blob=await record(4); $("mic").textContent="กำลังตรวจเสียง...";
+    const r=await fetch("/api/voice",{method:"POST",headers:{"Content-Type":"audio/wav"},body:blob});
+    if(r.ok)stage(await r.json());
+    else{$("err").textContent=(await r.json()).detail||"ยืนยันเสียงไม่สำเร็จ"; stage({stage:"voice"})}
+  }catch(e){$("err").textContent="ใช้ไมโครโฟนไม่ได้ (ต้องเปิดผ่าน localhost หรือ HTTPS และอนุญาตไมค์)"; stage({stage:"voice"})}
+};
+async function login(){
+  $("err").textContent="";
+  const r=await fetch("/api/login",{method:"POST",headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({passphrase:$("pw").value})});
+  $("pw").value="";
+  if(r.ok){show("app");greet();connect();return}
+  $("err").textContent=(await r.json()).detail||"เข้าสู่ระบบไม่สำเร็จ"; refresh();
+}
+$("go").onclick=login;
+$("cancel").onclick=async()=>{await fetch("/api/cancel",{method:"POST"}); refresh()};
+$("pw").addEventListener("keydown",e=>{if(e.key==="Enter")login()});
+(async()=>{
+  const r=await fetch("/api/me");
+  if(r.ok){show("app");greet();connect()}else show("login");
+})();
+</script>
+</body>
+</html>
