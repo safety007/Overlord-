@@ -539,7 +539,7 @@ class H(BaseHTTPRequestHandler):
                 raise HTTPException(404)
             if method == "POST":
                 o = self.headers.get("Origin")
-             if o and urlparse(o).netloc != self.headers.get("Host"):
+                if o and urlparse(o).netloc != self.headers.get("Host"):
                     raise HTTPException(403, "origin ไม่ตรง")
                 n = int(self.headers.get("Content-Length") or 0)
                 if n > 3_000_000:
